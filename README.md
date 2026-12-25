@@ -163,7 +163,6 @@ docker compose --env-file .env up --build -d
 docker compose ps
 ```
 Dashboards:
-- **ShopSphere Storefront UI:** http://localhost:3000
 - **API Gateway:** http://localhost:8080
 - **Eureka Dashboard:** http://localhost:8761
 - **RabbitMQ Management:** http://localhost:15672
