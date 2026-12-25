@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopSphere — Online Shopping Microservices</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <button class="brand" id="brandBtn" type="button">
+        <span class="brand-mark">S</span>
+        <span class="brand-text">ShopSphere</span>
+      </button>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <button class="nav-link active" data-view="shop" type="button">Shop</button>
+        <button class="nav-link" data-view="orders" type="button">Orders</button>
+        <button class="nav-link" data-view="payments" type="button">Payments</button>
+      </nav>
+
+      <div class="nav-actions">
+        <span class="health-pill" id="healthPill" title="API Gateway status">
+          <span class="dot"></span>
+          <span id="healthText">Checking…</span>
+        </span>
+        <button class="btn btn-ghost" id="addProductBtn" type="button" hidden>+ Product</button>
+        <button class="btn btn-ghost cart-btn" id="cartBtn" type="button" aria-label="Open cart">
+          <span>Cart</span>
+          <span class="badge" id="cartCount">0</span>
+        </button>
+        <div id="authArea">
+          <button class="btn btn-primary" id="openAuthBtn" type="button">Sign in</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section id="view-shop" class="view active">
+      <div class="hero">
+        <div>
+          <span class="eyebrow">Microservices Storefront</span>
+          <h1>Shop backed by real Spring Cloud microservices.</h1>
+          <p class="hero-sub">
+            Connected live to API Gateway, Eureka, OpenFeign, Resilience4j,
+            RabbitMQ, JWT auth, and 4 isolated MySQL 8 databases.
+          </p>
+        </div>
+        <div class="hero-links">
+          <a href="http://localhost:8761" target="_blank" rel="noopener" class="mini-card">
+            <strong>Eureka Dashboard</strong>
+            <span>Service Registry (:8761)</span>
+          </a>
+          <a href="http://localhost:15672" target="_blank" rel="noopener" class="mini-card">
+            <strong>RabbitMQ UI</strong>
+            <span>Event Queues (:15672)</span>
+          </a>
+          <a href="http://localhost:8080/actuator/gateway/routes" target="_blank" rel="noopener" class="mini-card">
+            <strong>Gateway Routes</strong>
+            <span>Active Routes (:8080)</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <input id="searchInput" type="search" placeholder="Search products by name…" autocomplete="off" />
+        </div>
+        <div class="category-chips" id="categoryChips"></div>
+      </div>
+
+      <div id="productsGrid" class="products-grid" aria-live="polite"></div>
+    </section>
+
+    <section id="view-orders" class="view">
+      <div class="section-header">
+        <div>
+          <h2>My Orders</h2>
+          <p class="muted">Server-side totals, lifecycle state machine &amp; automatic stock compensation.</p>
+        </div>
+        <button class="btn btn-ghost" id="refreshOrdersBtn" type="button">Refresh</button>
+      </div>
+      <div id="ordersList" class="stack-list"></div>
+    </section>
+
+    <section id="view-payments" class="view">
+      <div class="section-header">
+        <div>
+          <h2>Payment History</h2>
+          <p class="muted">Simulated educational payments — no real card numbers are ever collected.</p>
+        </div>
+        <button class="btn btn-ghost" id="refreshPaymentsBtn" type="button">Refresh</button>
+      </div>
+      <div id="paymentsList" class="stack-list"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>ShopSphere · Java 21 · Spring Boot 3.5 · Spring Cloud 2025.0</span>
+      <span class="muted">Educational simulated checkout — zero real card data stored</span>
+    </div>
+  </footer>
+
+  <div class="backdrop" id="cartBackdrop" hidden></div>
+  <aside class="drawer" id="cartDrawer" aria-label="Shopping Cart" hidden>
+    <div class="drawer-head">
+      <h3>Shopping Cart</h3>
+      <button class="icon-btn" id="closeCartBtn" type="button" aria-label="Close cart">&times;</button>
+    </div>
+    <div class="drawer-body" id="cartItems"></div>
+    <div class="drawer-foot">
+      <div class="checkout-options">
+        <label class="field">
+          <span>Payment Method</span>
+          <select id="paymentMethodSelect">
+            <option value="UPI">UPI</option>
+            <option value="SIMULATED_CARD">Simulated Card</option>
+            <option value="NET_BANKING">Net Banking</option>
+            <option value="WALLET">Wallet</option>
+            <option value="COD">Cash on Delivery</option>
+          </select>
+        </label>
+        <label class="checkbox-field">
+          <input type="checkbox" id="simulateFailureCheckbox" />
+          <span>Simulate payment decline (tests stock auto-restore)</span>
+        </label>
+      </div>
+      <div class="total-row">
+        <span>Estimated Total</span>
+        <strong id="cartTotal">$0.00</strong>
+      </div>
+      <p class="tiny muted">Final prices &amp; totals are always verified by Order Service.</p>
+      <button class="btn btn-primary btn-block" id="checkoutBtn" type="button">Place Order &amp; Pay</button>
+    </div>
+  </aside>
+
+  <div class="modal-backdrop" id="authModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <div class="modal-head">
+        <h3 id="authTitle">Sign in to ShopSphere</h3>
+        <button class="icon-btn" id="closeAuthBtn" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-auth-tab="login" type="button">Sign in</button>
+        <button class="tab" data-auth-tab="register" type="button">Create account</button>
+      </div>
+
+      <form id="loginForm" class="form">
+        <label class="field">
+          <span>Email</span>
+          <input type="email" name="email" required placeholder="you@example.com" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" name="password" required minlength="8" placeholder="At least 8 characters" />
+        </label>
+        <p class="demo-hint">Seeded demo user: <code>asha.rao@example.com</code> / <code>StrongPassword123</code></p>
+        <div class="form-error" id="loginError" hidden></div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      </form>
+
+      <form id="registerForm" class="form" hidden>
+        <label class="field">
+          <span>Full Name</span>
+          <input type="text" name="fullName" required minlength="2" maxlength="120" placeholder="Jane Doe" />
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" name="email" required maxlength="180" placeholder="jane@example.com" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" name="password" required minlength="8" maxlength="72" placeholder="8–72 characters" />
+        </label>
+        <label class="field">
+          <span>Phone Number</span>
+          <input type="tel" name="phoneNumber" required placeholder="+91 9876543210" />
+        </label>
+        <label class="field">
+          <span>Shipping Address</span>
+          <textarea name="address" rows="2" required minlength="5" maxlength="500" placeholder="Street, City, State"></textarea>
+        </label>
+        <div class="form-error" id="registerError" hidden></div>
+        <button class="btn btn-primary btn-block" type="submit">Create Account &amp; Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="productModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+      <div class="modal-head">
+        <h3 id="productModalTitle">Add New Product</h3>
+        <button class="icon-btn" id="closeProductBtn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="productForm" class="form">
+        <label class="field">
+          <span>Product Name</span>
+          <input type="text" name="name" required minlength="2" maxlength="150" placeholder="4K USB-C Monitor" />
+        </label>
+        <label class="field">
+          <span>Category</span>
+          <input type="text" name="category" required minlength="2" maxlength="100" placeholder="Electronics" />
+        </label>
+        <div class="form-row">
+          <label class="field">
+            <span>Price ($)</span>
+            <input type="number" name="price" required min="0.01" step="0.01" placeholder="199.99" />
+          </label>
+          <label class="field">
+            <span>Quantity</span>
+            <input type="number" name="quantity" required min="0" step="1" placeholder="25" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Description</span>
+          <textarea name="description" rows="2" maxlength="1000" placeholder="Short product description…"></textarea>
+        </label>
+        <div class="form-error" id="productError" hidden></div>
+        <button class="btn btn-primary btn-block" type="submit">Save Product</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

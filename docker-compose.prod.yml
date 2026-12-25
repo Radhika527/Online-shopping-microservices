@@ -71,9 +71,18 @@ services:
           memory: 512M
 
   api-gateway:
+    ports: !override []
     environment:
       JWT_AUTH_ENABLED: "true"
     deploy:
       resources:
         limits:
           memory: 512M
+
+  frontend:
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
