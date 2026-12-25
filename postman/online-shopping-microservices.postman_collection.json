@@ -1,0 +1,930 @@
+{
+    "info":  {
+                 "name":  "Online Shopping Microservices API",
+                 "description":  "Complete end-to-end Postman collection covering all 18 test scenarios through API Gateway (port 8080), Eureka (port 8761), and Actuator circuit breaker checks.",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "variable":  [
+                     {
+                         "key":  "gatewayUrl",
+                         "value":  "http://localhost:8080"
+                     },
+                     {
+                         "key":  "eurekaUrl",
+                         "value":  "http://localhost:8761"
+                     },
+                     {
+                         "key":  "orderServiceUrl",
+                         "value":  "http://localhost:8083"
+                     },
+                     {
+                         "key":  "paymentServiceUrl",
+                         "value":  "http://localhost:8084"
+                     },
+                     {
+                         "key":  "userId",
+                         "value":  "1"
+                     },
+                     {
+                         "key":  "productId",
+                         "value":  "1"
+                     },
+                     {
+                         "key":  "deleteProductId",
+                         "value":  "2"
+                     },
+                     {
+                         "key":  "orderId",
+                         "value":  "1"
+                     },
+                     {
+                         "key":  "failedOrderId",
+                         "value":  "2"
+                     },
+                     {
+                         "key":  "paymentId",
+                         "value":  "1"
+                     },
+                     {
+                         "key":  "orderTotal",
+                         "value":  "179.98"
+                     },
+                     {
+                         "key":  "accessToken",
+                         "value":  ""
+                     }
+                 ],
+    "item":  [
+                 {
+                     "name":  "01 - Eureka \u0026 Gateway Health",
+                     "item":  [
+                                  {
+                                      "name":  "17. Eureka Service Registration",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Eureka apps endpoint returns 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "const body = pm.response.text();",
+                                                                                    "pm.test(\u0027All 5 services registered\u0027, function () {",
+                                                                                    "  [\u0027PRODUCT-SERVICE\u0027, \u0027USER-SERVICE\u0027, \u0027ORDER-SERVICE\u0027, \u0027PAYMENT-SERVICE\u0027, \u0027API-GATEWAY\u0027].forEach(s =\u003e {",
+                                                                                    "    pm.expect(body).to.include(s);",
+                                                                                    "  });",
+                                                                                    "});"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Accept",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  "{{eurekaUrl}}/eureka/apps"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "16a. Gateway Routes Check",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "pm.test(\u0027Four routes configured\u0027, function () { pm.expect(pm.response.json().length).to.be.at.least(4); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "url":  "{{gatewayUrl}}/actuator/gateway/routes"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "16b. Gateway Invalid Route (404 JSON)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 404\u0027, function () { pm.response.to.have.status(404); });",
+                                                                                    "pm.test(\u0027JSON error payload returned\u0027, function () { pm.expect(pm.response.json().status).to.eql(404); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "url":  "{{gatewayUrl}}/api/non-existent"
+                                                  }
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "02 - User Service",
+                     "item":  [
+                                  {
+                                      "name":  "01. Register User (201)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 201\u0027, function () { pm.response.to.have.status(201); });",
+                                                                                    "const data = pm.response.json();",
+                                                                                    "pm.test(\u0027Password hash is never returned\u0027, function () {",
+                                                                                    "  pm.expect(data).to.not.have.property(\u0027password\u0027);",
+                                                                                    "  pm.expect(data).to.not.have.property(\u0027passwordHash\u0027);",
+                                                                                    "});",
+                                                                                    "pm.collectionVariables.set(\u0027userId\u0027, data.id);"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"fullName\": \"Asha Rao\",\n  \"email\": \"asha.rao@example.com\",\n  \"password\": \"StrongPassword123\",\n  \"phoneNumber\": \"+91 9876543210\",\n  \"address\": \"42 MG Road, Bengaluru\"\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/users"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "01b. Duplicate Email Registration (409)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Duplicate email returns 409\u0027, function () { pm.response.to.have.status(409); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"fullName\": \"Asha Duplicate\",\n  \"email\": \"ASHA.RAO@example.com\",\n  \"password\": \"StrongPassword123\",\n  \"phoneNumber\": \"+91 9876543211\",\n  \"address\": \"10 Residency Road, Bengaluru\"\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/users"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "01c. Login User (Get JWT Token - 200)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "const data = pm.response.json();",
+                                                                                    "pm.test(\u0027Bearer token returned\u0027, function () { pm.expect(data.tokenType).to.eql(\u0027Bearer\u0027); pm.expect(data.accessToken).to.be.a(\u0027string\u0027).and.not.empty; });",
+                                                                                    "pm.collectionVariables.set(\u0027accessToken\u0027, data.accessToken);"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\\n  \"email\": \"asha.rao@example.com\",\\n  \"password\": \"StrongPassword123\"\\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/auth/login"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "02. Retrieve User by ID (200)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "pm.test(\u0027Email matches\u0027, function () { pm.expect(pm.response.json().email).to.eql(\u0027asha.rao@example.com\u0027); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "url":  "{{gatewayUrl}}/api/users/{{userId}}",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ]
+                                                  }
+                                  },
+                                  {
+                                      "name":  "03. Update User Profile (200)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "pm.test(\u0027Updated address returned\u0027, function () { pm.expect(pm.response.json().address).to.include(\u0027Indiranagar\u0027); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "PUT",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"fullName\": \"Asha Rao\",\n  \"email\": \"asha.rao@example.com\",\n  \"phoneNumber\": \"+91 9876543210\",\n  \"address\": \"100 Feet Road, Indiranagar, Bengaluru\"\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/users/{{userId}}"
+                                                  }
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "03 - Product Service",
+                     "item":  [
+                                  {
+                                      "name":  "04a. Create Product (201)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 201\u0027, function () { pm.response.to.have.status(201); });",
+                                                                                    "pm.collectionVariables.set(\u0027productId\u0027, pm.response.json().id);"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"name\": \"Mechanical Keyboard\",\n  \"description\": \"RGB backlit wireless keyboard\",\n  \"price\": 89.99,\n  \"quantity\": 10,\n  \"category\": \"Electronics\"\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/products"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "04b. Create Temporary Product for Delete Test (201)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 201\u0027, function () { pm.response.to.have.status(201); });",
+                                                                                    "pm.collectionVariables.set(\u0027deleteProductId\u0027, pm.response.json().id);"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"name\": \"Temp USB Cable\",\n  \"description\": \"Temporary item for deletion test\",\n  \"price\": 9.99,\n  \"quantity\": 5,\n  \"category\": \"Accessories\"\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/products"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "05. List Products (200)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "pm.test(\u0027Returns array\u0027, function () { pm.expect(pm.response.json()).to.be.an(\u0027array\u0027); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "url":  "{{gatewayUrl}}/api/products?category=Electronics"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "06. Retrieve Product by ID (200)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "pm.test(\u0027Price matches\u0027, function () { pm.expect(pm.response.json().price).to.eql(89.99); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "url":  "{{gatewayUrl}}/api/products/{{productId}}"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "07. Update Product (200)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "pm.test(\u0027Quantity updated to 12\u0027, function () { pm.expect(pm.response.json().quantity).to.eql(12); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "PUT",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"name\": \"Mechanical Keyboard\",\n  \"description\": \"RGB backlit wireless keyboard (Pro)\",\n  \"price\": 89.99,\n  \"quantity\": 12,\n  \"category\": \"Electronics\"\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/products/{{productId}}"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "08. Delete Product (204)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 204\u0027, function () { pm.response.to.have.status(204); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "DELETE",
+                                                      "url":  "{{gatewayUrl}}/api/products/{{deleteProductId}}",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ]
+                                                  }
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "04 - Order \u0026 Payment Flows",
+                     "item":  [
+                                  {
+                                      "name":  "09. Place Order (PENDING - No Auto Payment) (201)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 201\u0027, function () { pm.response.to.have.status(201); });",
+                                                                                    "const data = pm.response.json();",
+                                                                                    "pm.test(\u0027Total computed server-side\u0027, function () { pm.expect(data.totalAmount).to.eql(179.98); });",
+                                                                                    "pm.test(\u0027Status is PENDING\u0027, function () { pm.expect(data.orderStatus).to.eql(\u0027PENDING\u0027); });",
+                                                                                    "pm.collectionVariables.set(\u0027orderId\u0027, data.id);",
+                                                                                    "pm.collectionVariables.set(\u0027orderTotal\u0027, data.totalAmount);"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Idempotency-Key",
+                                                                         "value":  "order-demo-001"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"userId\": {{userId}},\n  \"items\": [\n    { \"productId\": {{productId}}, \"quantity\": 2 }\n  ]\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/orders"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "09b. Duplicate Order Replay (Idempotency - 200)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200 replay\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "pm.test(\u0027Same order returned\u0027, function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\u0027orderId\u0027)); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Idempotency-Key",
+                                                                         "value":  "order-demo-001"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"userId\": {{userId}},\n  \"items\": [\n    { \"productId\": {{productId}}, \"quantity\": 2 }\n  ]\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/orders"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "10. Retrieve Order by ID (200)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "pm.test(\u0027Contains orderItems\u0027, function () { pm.expect(pm.response.json().orderItems.length).to.eql(1); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "url":  "{{gatewayUrl}}/api/orders/{{orderId}}",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ]
+                                                  }
+                                  },
+                                  {
+                                      "name":  "13. Successful Simulated Payment (201)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 201\u0027, function () { pm.response.to.have.status(201); });",
+                                                                                    "const data = pm.response.json();",
+                                                                                    "pm.test(\u0027Payment status is SUCCESS\u0027, function () { pm.expect(data.paymentStatus).to.eql(\u0027SUCCESS\u0027); });",
+                                                                                    "pm.test(\u0027Transaction reference generated\u0027, function () { pm.expect(data.transactionReference).to.match(/^TXN-/); });",
+                                                                                    "pm.collectionVariables.set(\u0027paymentId\u0027, data.id);"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Idempotency-Key",
+                                                                         "value":  "pay-demo-001"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"orderId\": {{orderId}},\n  \"userId\": {{userId}},\n  \"amount\": {{orderTotal}},\n  \"paymentMethod\": \"UPI\",\n  \"simulateFailure\": false\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/payments"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "13b. Duplicate Payment Rejected (409)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Already-paid order returns 409\u0027, function () { pm.response.to.have.status(409); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"orderId\": {{orderId}},\n  \"userId\": {{userId}},\n  \"amount\": {{orderTotal}},\n  \"paymentMethod\": \"UPI\",\n  \"simulateFailure\": false\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/payments"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "14. Failed Simulated Payment via End-to-End Checkout (201)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 201\u0027, function () { pm.response.to.have.status(201); });",
+                                                                                    "const data = pm.response.json();",
+                                                                                    "pm.test(\u0027Order marked PAYMENT_FAILED\u0027, function () { pm.expect(data.orderStatus).to.eql(\u0027PAYMENT_FAILED\u0027); });",
+                                                                                    "pm.collectionVariables.set(\u0027failedOrderId\u0027, data.id);"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Idempotency-Key",
+                                                                         "value":  "order-fail-demo-001"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"userId\": {{userId}},\n  \"items\": [\n    { \"productId\": {{productId}}, \"quantity\": 1 }\n  ],\n  \"paymentMethod\": \"SIMULATED_CARD\",\n  \"simulatePaymentFailure\": true\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/orders"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "15a. Update Order Status CONFIRMED -\u003e PROCESSING (200)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "pm.test(\u0027Status updated to PROCESSING\u0027, function () { pm.expect(pm.response.json().orderStatus).to.eql(\u0027PROCESSING\u0027); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "PUT",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{ \"status\": \"PROCESSING\" }"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/orders/{{orderId}}/status"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "15b. Invalid Order Status Transition PROCESSING -\u003e DELIVERED (409)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Invalid transition returns 409\u0027, function () { pm.response.to.have.status(409); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "PUT",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{ \"status\": \"DELIVERED\" }"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/orders/{{orderId}}/status"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "13c. Refund Successful Payment (200)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "pm.test(\u0027Payment status is REFUNDED\u0027, function () { pm.expect(pm.response.json().paymentStatus).to.eql(\u0027REFUNDED\u0027); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "url":  "{{gatewayUrl}}/api/payments/{{paymentId}}/refund",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ]
+                                                  }
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "05 - Error \u0026 Resilience Scenarios",
+                     "item":  [
+                                  {
+                                      "name":  "11. Insufficient Stock Scenario (409)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Insufficient stock returns 409\u0027, function () { pm.response.to.have.status(409); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"userId\": {{userId}},\n  \"items\": [\n    { \"productId\": {{productId}}, \"quantity\": 9999 }\n  ]\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/orders"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "12. Invalid User Scenario (404)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Invalid user returns 404\u0027, function () { pm.response.to.have.status(404); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"userId\": 99999,\n  \"items\": [\n    { \"productId\": {{productId}}, \"quantity\": 1 }\n  ]\n}"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/orders"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "18a. Order Service Circuit Breakers Status",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "const cb = pm.response.json().circuitBreakers;",
+                                                                                    "pm.test(\u0027Contains userService, productService, paymentService breakers\u0027, function () {",
+                                                                                    "  pm.expect(cb).to.have.property(\u0027userService\u0027);",
+                                                                                    "  pm.expect(cb).to.have.property(\u0027productService\u0027);",
+                                                                                    "  pm.expect(cb).to.have.property(\u0027paymentService\u0027);",
+                                                                                    "});"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "url":  "{{orderServiceUrl}}/actuator/circuitbreakers"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "18b. Payment Service Circuit Breakers Status",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Status is 200\u0027, function () { pm.response.to.have.status(200); });",
+                                                                                    "pm.test(\u0027Contains orderService breaker\u0027, function () {",
+                                                                                    "  pm.expect(pm.response.json().circuitBreakers).to.have.property(\u0027orderService\u0027);",
+                                                                                    "});"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "url":  "{{paymentServiceUrl}}/actuator/circuitbreakers"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "19a. Protected Route Without JWT (401)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Missing JWT returns 401\u0027, function () { pm.response.to.have.status(401); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  "{{gatewayUrl}}/api/orders"
+                                                  }
+                                  },
+                                  {
+                                      "name":  "19b. Direct Internal Stock Deduct Blocked (403)",
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027Internal stock endpoint returns 403\u0027, function () { pm.response.to.have.status(403); });"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   }
+                                                    }
+                                                ],
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{accessToken}}"
+                                                                     }
+                                                                 ],
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{ \"quantity\": 1 }"
+                                                               },
+                                                      "url":  "{{gatewayUrl}}/api/products/{{productId}}/stock/deduct"
+                                                  }
+                                  }
+                              ]
+                 }
+             ]
+}

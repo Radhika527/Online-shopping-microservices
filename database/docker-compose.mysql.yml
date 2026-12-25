@@ -1,0 +1,45 @@
+# =============================================================================
+# Stage 2: Local MySQL 8 Infrastructure Compose (for DB-only verification)
+# Full 6-service + RabbitMQ + MySQL orchestration will be created in Stage 12.
+# Run from online-shopping-microservices/:
+#   docker compose --env-file .env -f database/docker-compose.mysql.yml up -d
+# =============================================================================
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: shopping-mysql
+    restart: unless-stopped
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required in .env}"
+      PRODUCT_DB_NAME: "${PRODUCT_DB_NAME:-productdb}"
+      PRODUCT_DB_USER: "${PRODUCT_DB_USER:?PRODUCT_DB_USER is required in .env}"
+      PRODUCT_DB_PASSWORD: "${PRODUCT_DB_PASSWORD:?PRODUCT_DB_PASSWORD is required in .env}"
+      USER_DB_NAME: "${USER_DB_NAME:-userdb}"
+      USER_DB_USER: "${USER_DB_USER:?USER_DB_USER is required in .env}"
+      USER_DB_PASSWORD: "${USER_DB_PASSWORD:?USER_DB_PASSWORD is required in .env}"
+      ORDER_DB_NAME: "${ORDER_DB_NAME:-orderdb}"
+      ORDER_DB_USER: "${ORDER_DB_USER:?ORDER_DB_USER is required in .env}"
+      ORDER_DB_PASSWORD: "${ORDER_DB_PASSWORD:?ORDER_DB_PASSWORD is required in .env}"
+      PAYMENT_DB_NAME: "${PAYMENT_DB_NAME:-paymentdb}"
+      PAYMENT_DB_USER: "${PAYMENT_DB_USER:?PAYMENT_DB_USER is required in .env}"
+      PAYMENT_DB_PASSWORD: "${PAYMENT_DB_PASSWORD:?PAYMENT_DB_PASSWORD is required in .env}"
+    volumes:
+      - shopping_mysql_data:/var/lib/mysql
+      - ./init/01-create-databases.sql:/docker-entrypoint-initdb.d/01-create-databases.sql:ro
+      - ./init/02-init-users.sh:/docker-entrypoint-initdb.d/02-init-users.sh:ro
+      - ./schema/productdb-schema.sql:/docker-entrypoint-initdb.d/03-productdb-schema.sql:ro
+      - ./schema/userdb-schema.sql:/docker-entrypoint-initdb.d/04-userdb-schema.sql:ro
+      - ./schema/orderdb-schema.sql:/docker-entrypoint-initdb.d/05-orderdb-schema.sql:ro
+      - ./schema/paymentdb-schema.sql:/docker-entrypoint-initdb.d/06-paymentdb-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+volumes:
+  shopping_mysql_data:

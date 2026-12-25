@@ -1,0 +1,23 @@
+-- =============================================================================
+-- Stage 2: Local MySQL 8 Least-Privilege Users Template
+-- Copy locally, replace CHANGE_ME_* placeholders with strong passwords,
+-- and execute as MySQL root. DO NOT commit real passwords to Git.
+-- =============================================================================
+
+CREATE USER IF NOT EXISTS 'product_user'@'localhost' IDENTIFIED BY 'CHANGE_ME_PRODUCT_PASSWORD';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES, DROP
+    ON productdb.* TO 'product_user'@'localhost';
+
+CREATE USER IF NOT EXISTS 'user_user'@'localhost' IDENTIFIED BY 'CHANGE_ME_USER_PASSWORD';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES, DROP
+    ON userdb.* TO 'user_user'@'localhost';
+
+CREATE USER IF NOT EXISTS 'order_user'@'localhost' IDENTIFIED BY 'CHANGE_ME_ORDER_PASSWORD';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES, DROP
+    ON orderdb.* TO 'order_user'@'localhost';
+
+CREATE USER IF NOT EXISTS 'payment_user'@'localhost' IDENTIFIED BY 'CHANGE_ME_PAYMENT_PASSWORD';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES, DROP
+    ON paymentdb.* TO 'payment_user'@'localhost';
+
+FLUSH PRIVILEGES;

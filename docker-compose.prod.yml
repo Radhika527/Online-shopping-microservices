@@ -1,0 +1,79 @@
+# =============================================================================
+# Production Override for docker-compose.yml
+# - Exposes ONLY api-gateway (port 8080; put HTTPS reverse proxy in front)
+# - Closes host ports for MySQL, RabbitMQ, Eureka, and internal services
+# - Requires non-default RabbitMQ credentials from .env
+# - Adds conservative memory limits per container
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env up --build -d
+# =============================================================================
+
+services:
+  mysql:
+    ports: !override []
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+
+  rabbitmq:
+    ports: !override []
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USERNAME:?RABBITMQ_USERNAME must be set in production .env}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in production .env}"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  discovery-server:
+    ports: !override []
+    environment:
+      EUREKA_SELF_PRESERVATION: "true"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  product-service:
+    ports: !override []
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  user-service:
+    ports: !override []
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  order-service:
+    ports: !override []
+    environment:
+      RABBITMQ_USERNAME: "${RABBITMQ_USERNAME:?RABBITMQ_USERNAME must be set in production .env}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in production .env}"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  payment-service:
+    ports: !override []
+    environment:
+      RABBITMQ_USERNAME: "${RABBITMQ_USERNAME:?RABBITMQ_USERNAME must be set in production .env}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in production .env}"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  api-gateway:
+    environment:
+      JWT_AUTH_ENABLED: "true"
+    deploy:
+      resources:
+        limits:
+          memory: 512M

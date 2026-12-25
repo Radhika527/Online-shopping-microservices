@@ -1,0 +1,138 @@
+server:
+  port: ${ORDER_SERVICE_PORT:8083}
+
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${ORDER_DB_NAME:orderdb}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${ORDER_DB_USER}
+    password: ${ORDER_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: OrderServiceHikariPool
+      maximum-pool-size: 10
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+    show-sql: ${SHOW_SQL:false}
+
+# Inter-service client mode: feign (default, Eureka discovery) or rest (direct URLs)
+clients:
+  mode: ${CLIENTS_MODE:feign}
+
+spring.cloud.openfeign:
+  client:
+    config:
+      default:
+        connect-timeout: ${FEIGN_CONNECT_TIMEOUT_MS:3000}
+        read-timeout: ${FEIGN_READ_TIMEOUT_MS:5000}
+        logger-level: basic
+
+# RabbitMQ messaging configuration (used for async payment-result notifications)
+spring.rabbitmq:
+  host: ${RABBITMQ_HOST:localhost}
+  port: ${RABBITMQ_PORT:5672}
+  username: ${RABBITMQ_USERNAME:guest}
+  password: ${RABBITMQ_PASSWORD:guest}
+  listener:
+    simple:
+      auto-startup: ${MESSAGING_ENABLED:true}
+      default-requeue-rejected: false
+
+messaging:
+  enabled: ${MESSAGING_ENABLED:true}
+  exchange: ${SHOPPING_EVENTS_EXCHANGE:shopping.events.exchange}
+  dlx: ${SHOPPING_EVENTS_DLX:shopping.events.dlx}
+  payment-result-queue: order.payment.result.queue
+  payment-result-dlq: order.payment.result.dlq
+
+# Resilience4j fault tolerance (do NOT trip/retry on 4xx business exceptions)
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+        permitted-number-of-calls-in-half-open-state: 3
+        register-health-indicator: true
+        ignore-exceptions:
+          - com.shopping.order.exception.ResourceNotFoundException
+          - com.shopping.order.exception.InsufficientStockException
+          - java.lang.IllegalArgumentException
+    instances:
+      userService:
+        base-config: default
+      productService:
+        base-config: default
+      paymentService:
+        base-config: default
+  retry:
+    configs:
+      default:
+        max-attempts: 3
+        wait-duration: 500ms
+        ignore-exceptions:
+          - com.shopping.order.exception.ResourceNotFoundException
+          - com.shopping.order.exception.InsufficientStockException
+          - java.lang.IllegalArgumentException
+    instances:
+      userService:
+        base-config: default
+      productService:
+        base-config: default
+      paymentService:
+        max-attempts: 2
+        wait-duration: 500ms
+        ignore-exceptions:
+          - com.shopping.order.exception.ResourceNotFoundException
+          - com.shopping.order.exception.InsufficientStockException
+          - java.lang.IllegalArgumentException
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 5s
+
+# Direct URLs only used when CLIENTS_MODE=rest (standalone without Eureka)
+services:
+  user:
+    url: ${USER_SERVICE_URL:http://localhost:8082}
+  product:
+    url: ${PRODUCT_SERVICE_URL:http://localhost:8081}
+  http:
+    connect-timeout-ms: ${SERVICE_CONNECT_TIMEOUT_MS:3000}
+    read-timeout-ms: ${SERVICE_READ_TIMEOUT_MS:5000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,circuitbreakers
+  endpoint:
+    health:
+      show-details: when-authorized
+
+eureka:
+  client:
+    enabled: ${EUREKA_CLIENT_ENABLED:true}
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${spring.application.instance_id:${random.value}}
+
+logging:
+  level:
+    com.shopping.order: INFO
